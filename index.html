@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Чёрный ящик — эксперты без повторов</title>
+  <style>
+    :root {
+      --gold: #d8aa38;
+      --gold-light: #ffe08a;
+      --paper: #fff8e8;
+      --font: "Montserrat", "Arial", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(216,170,56,.18), transparent 44%),
+        linear-gradient(135deg, #070907 0%, #010101 100%);
+      font-family: var(--font);
+      color: #fff;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+    }
+
+    .desk {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+    }
+
+    .desk::before {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      background:
+        radial-gradient(circle at 50% 55%, rgba(255,255,255,.05), transparent 28%),
+        repeating-linear-gradient(18deg, rgba(255,255,255,.018) 0 1px, transparent 1px 11px);
+      pointer-events: none;
+    }
+
+    .paper-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .paper {
+      position: absolute;
+      width: clamp(118px, 10.4vw, 184px);
+      height: clamp(82px, 7.3vw, 126px);
+      border-radius: 7px;
+      background: linear-gradient(180deg, rgba(255,255,255,.96), rgba(255,248,232,.98));
+      box-shadow: 0 17px 34px rgba(0,0,0,.36), inset 0 0 0 1px rgba(0,0,0,.05);
+      opacity: .92;
+    }
+
+    .paper::before,
+    .paper::after {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      height: 2px;
+      border-radius: 999px;
+      background: rgba(18,18,18,.18);
+      box-shadow:
+        0 12px rgba(18,18,18,.13),
+        0 24px rgba(18,18,18,.11),
+        0 36px rgba(18,18,18,.10),
+        0 48px rgba(18,18,18,.08);
+    }
+
+    .paper::before { top: 22%; }
+    .paper::after {
+      left: auto;
+      right: 12%;
+      bottom: 12%;
+      width: 32%;
+      background: rgba(201,31,40,.56);
+      box-shadow: none;
+    }
+
+    .paper--redline::after {
+      left: 12%;
+      right: 12%;
+      bottom: auto;
+      top: 12%;
+      width: auto;
+      height: 5px;
+      background: #c91f28;
+    }
+
+    .paper--blank::before,
+    .paper--blank::after { display: none; }
+
+    .p1 { left: 3%; top: 4%; transform: rotate(-12deg); }
+    .p2 { left: 19%; top: 1%; transform: rotate(8deg); }
+    .p3 { left: 38%; top: -2%; transform: rotate(-5deg); }
+    .p4 { left: 60%; top: 2%; transform: rotate(13deg); }
+    .p5 { right: 7%; top: 5%; transform: rotate(-10deg); }
+    .p6 { left: -2%; top: 24%; transform: rotate(9deg); }
+    .p7 { left: 9%; top: 35%; transform: rotate(-18deg); }
+    .p8 { right: 11%; top: 25%; transform: rotate(6deg); }
+    .p9 { right: -1%; top: 34%; transform: rotate(-12deg); }
+    .p10 { left: 3%; bottom: 18%; transform: rotate(15deg); }
+    .p11 { left: 20%; bottom: 7%; transform: rotate(-7deg); }
+    .p12 { left: 37%; bottom: 1%; transform: rotate(-15deg); }
+    .p13 { right: 35%; bottom: 2%; transform: rotate(8deg); }
+    .p14 { right: 15%; bottom: 9%; transform: rotate(-14deg); }
+    .p15 { right: 1%; bottom: 23%; transform: rotate(9deg); }
+    .p16 { left: 26%; top: 17%; transform: rotate(16deg); }
+    .p17 { right: 25%; top: 13%; transform: rotate(-17deg); }
+    .p18 { left: 13%; bottom: 31%; transform: rotate(3deg); }
+    .p19 { right: 4%; bottom: 4%; transform: rotate(-3deg); }
+    .p20 { left: 47%; bottom: -3%; transform: rotate(14deg); }
+
+    .scene {
+      position: relative;
+      z-index: 5;
+      width: min(96vw, 1180px);
+      height: min(84vh, 780px);
+      display: grid;
+      place-items: center;
+    }
+
+    .box-button {
+      position: relative;
+      width: min(96vw, 1120px);
+      height: min(82vh, 740px);
+      border: 0;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+      transition: transform .24s ease;
+    }
+
+    .box-button:hover { transform: translateY(-3px); }
+
+    .box-shadow {
+      position: absolute;
+      left: 50%;
+      top: 77%;
+      width: min(74vw, 780px);
+      height: 128px;
+      transform: translateX(-50%);
+      border-radius: 50%;
+      background: rgba(0,0,0,.76);
+      filter: blur(24px);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .box-wrap {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: min(92vw, 1040px);
+      aspect-ratio: 1000 / 650;
+      transform: translate(-50%, -50%);
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .box-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .solid-edge {
+      vector-effect: non-scaling-stroke;
+      stroke: rgba(255,224,138,.22);
+      stroke-width: 3;
+      stroke-linejoin: round;
+    }
+
+    .hard-edge {
+      vector-effect: non-scaling-stroke;
+      stroke: rgba(3,3,3,.98);
+      stroke-width: 7;
+      stroke-linejoin: round;
+    }
+
+    .wood-line {
+      opacity: .18;
+      vector-effect: non-scaling-stroke;
+      stroke: #ffffff;
+      stroke-width: 1.3;
+      fill: none;
+    }
+
+    .right-face {
+      fill: url(#rightFaceClean);
+      stroke: rgba(4,4,4,.98);
+      stroke-width: 7;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .right-face-gold {
+      fill: none;
+      stroke: rgba(216,170,56,.24);
+      stroke-width: 3;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .opening {
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity .42s ease, transform .7s cubic-bezier(.18,.92,.18,1);
+    }
+
+    .lid {
+      transform: translate(0, 0) rotate(0deg);
+      transform-origin: 525px 178px;
+      transition: transform 1s cubic-bezier(.16,.88,.16,1), filter .45s ease;
+    }
+
+    .reveal-card {
+      position: absolute;
+      left: 50%;
+      top: 1%;
+      width: min(1060px, 94vw);
+      max-height: min(78vh, 720px);
+      min-height: 0;
+      padding: clamp(30px, 3vw, 54px);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(216,170,56,.25), transparent 42%),
+        linear-gradient(180deg, #ffffff, #fff2d4);
+      color: #111;
+      border: 1px solid rgba(255,255,255,.86);
+      box-shadow:
+        0 30px 54px rgba(0,0,0,.54),
+        0 0 34px rgba(216,170,56,.26),
+        inset 0 0 0 1px rgba(0,0,0,.05);
+      visibility: hidden;
+      opacity: 0;
+      overflow: auto;
+      transform: translate(-50%, 120px) scale(.64) rotate(-2deg);
+      transition:
+        visibility 0s linear .45s,
+        opacity .55s ease,
+        transform .7s cubic-bezier(.18,.92,.18,1);
+      z-index: 8;
+      pointer-events: auto;
+      text-align: left;
+      overscroll-behavior: contain;
+    }
+
+    .reveal-card::-webkit-scrollbar { width: 8px; }
+    .reveal-card::-webkit-scrollbar-thumb {
+      border-radius: 999px;
+      background: rgba(0,0,0,.18);
+    }
+
+    .reveal-card::before,
+    .reveal-card::after {
+      content: "";
+      display: block;
+      height: 5px;
+      border-radius: 999px;
+      background: #c91f28;
+    }
+
+    .reveal-card::after { margin-top: 20px; }
+
+    .reveal-card__label {
+      margin: 20px 0 12px;
+      color: #c91f28;
+      font-size: clamp(16px, 1.28vw, 22px);
+      font-weight: 950;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .reveal-card__title {
+      margin: 0;
+      color: #111;
+      font-size: clamp(42px, 4.35vw, 76px);
+      font-weight: 950;
+      line-height: .94;
+      letter-spacing: -.04em;
+      text-transform: uppercase;
+    }
+
+    .reveal-card__role {
+      margin: 18px 0 0;
+      color: rgba(0,0,0,.63);
+      font-size: clamp(18px, 1.48vw, 25px);
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .reveal-card__materials-title {
+      margin: 30px 0 16px;
+      color: #111;
+      font-size: clamp(16px, 1.28vw, 22px);
+      font-weight: 950;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .reveal-card__materials {
+      margin: 0;
+      padding-left: 28px;
+      color: rgba(0,0,0,.78);
+      font-size: clamp(19px, 1.62vw, 28px);
+      font-weight: 800;
+      line-height: 1.22;
+    }
+
+    .reveal-card__materials li + li { margin-top: 13px; }
+
+    .top-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateX(-50%);
+      padding: 0;
+      background: transparent;
+      box-shadow: none;
+      border: 0;
+      backdrop-filter: none;
+    }
+
+    .start-btn {
+      min-width: 74px;
+      border: 1px solid rgba(255,255,255,.72);
+      border-radius: 999px;
+      padding: 9px 14px 10px;
+      background: linear-gradient(180deg, #ffffff, #fff0c9);
+      color: #111;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 950;
+      line-height: 1;
+      letter-spacing: .11em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 9px 20px rgba(0,0,0,.34);
+      transition: transform .2s ease, box-shadow .2s ease, background .2s ease;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 28px rgba(0,0,0,.42);
+      background: linear-gradient(180deg, #ffffff, #ffe2a3);
+    }
+
+    .round-status { display: none; }
+
+    .box-button:focus-visible .box-wrap {
+      outline: 5px solid rgba(255,224,138,.82);
+      outline-offset: 8px;
+      border-radius: 24px;
+    }
+
+    .scene.is-open .lid {
+      transform: translate(105px, -184px) rotate(8deg);
+      filter: drop-shadow(0 30px 22px rgba(0,0,0,.62));
+    }
+
+    .scene.is-open .opening {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scene.is-open .reveal-card {
+      visibility: visible;
+      opacity: 1;
+      transform: translate(-50%, -14px) scale(1) rotate(0deg);
+      transition-delay: .42s;
+    }
+
+    @media (max-width: 720px) {
+      .paper { opacity: .62; }
+      .box-wrap { width: 98vw; }
+      .scene.is-open .lid { transform: translate(74px, -148px) rotate(8deg); }
+      .reveal-card {
+        width: 94vw;
+        max-height: 78vh;
+        min-height: 0;
+        left: 50%;
+        top: 0;
+        padding: 24px;
+      }
+      .reveal-card__title { font-size: clamp(34px, 9.5vw, 50px); }
+      .reveal-card__role { font-size: 16px; }
+      .reveal-card__materials { font-size: 17px; line-height: 1.23; }
+      .top-panel { bottom: 14px; }
+      .start-btn { min-width: 70px; padding: 9px 13px 10px; font-size: 10px; }
+      .round-status { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="desk">
+    <div class="top-panel">
+      <button class="start-btn" id="startBtn" type="button">Пуск</button>
+      <div class="round-status" id="roundStatus" aria-hidden="true"></div>
+    </div>
+
+    <div class="paper-layer" aria-hidden="true">
+      <div class="paper paper--redline p1"></div>
+      <div class="paper p2"></div>
+      <div class="paper paper--blank p3"></div>
+      <div class="paper p4"></div>
+      <div class="paper paper--redline p5"></div>
+      <div class="paper p6"></div>
+      <div class="paper paper--blank p7"></div>
+      <div class="paper p8"></div>
+      <div class="paper paper--redline p9"></div>
+      <div class="paper p10"></div>
+      <div class="paper p11"></div>
+      <div class="paper paper--blank p12"></div>
+      <div class="paper paper--redline p13"></div>
+      <div class="paper p14"></div>
+      <div class="paper p15"></div>
+      <div class="paper paper--blank p16"></div>
+      <div class="paper p17"></div>
+      <div class="paper paper--redline p18"></div>
+      <div class="paper p19"></div>
+      <div class="paper paper--blank p20"></div>
+    </div>
+
+    <section class="scene" id="scene" aria-label="Интерактивный чёрный ящик">
+      <button class="box-button" id="boxButton" type="button" aria-label="Открыть чёрный ящик">
+        <div class="box-shadow" aria-hidden="true"></div>
+
+        <div class="box-wrap" aria-hidden="true">
+          <svg class="box-svg" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="frontFace" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#191919" />
+                <stop offset=".56" stop-color="#080808" />
+                <stop offset="1" stop-color="#010101" />
+              </linearGradient>
+              <linearGradient id="rightFaceClean" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#050505" />
+                <stop offset=".45" stop-color="#111111" />
+                <stop offset="1" stop-color="#030303" />
+              </linearGradient>
+              <linearGradient id="lidTop" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#202020" />
+                <stop offset="1" stop-color="#050505" />
+              </linearGradient>
+              <linearGradient id="lidSide" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#090909" />
+                <stop offset=".55" stop-color="#151515" />
+                <stop offset="1" stop-color="#030303" />
+              </linearGradient>
+              <filter id="softBoxShadow" x="-20%" y="-20%" width="140%" height="150%">
+                <feDropShadow dx="0" dy="26" stdDeviation="18" flood-color="#000000" flood-opacity=".55" />
+              </filter>
+            </defs>
+
+            <g filter="url(#softBoxShadow)">
+              <g class="opening">
+                <polygon points="220,250 325,205 825,205 720,250" fill="#030303" class="hard-edge" />
+                <polygon points="252,246 336,213 786,213 704,246" fill="#101010" stroke="rgba(216,170,56,.24)" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+                <polygon points="278,242 348,219 748,219 690,242" fill="#000" opacity=".82" />
+              </g>
+
+              <polygon class="right-face" points="720,250 825,205 825,505 720,550" />
+              <polygon class="right-face-gold" points="738,267 806,238 806,489 738,519" />
+              <path d="M742 292 L806 267 M742 338 L806 313 M742 384 L806 359 M742 430 L806 405 M742 476 L806 451" stroke="rgba(255,255,255,.09)" stroke-width="1.4" vector-effect="non-scaling-stroke" />
+
+              <rect x="220" y="250" width="500" height="300" rx="8" fill="url(#frontFace)" class="hard-edge" />
+              <rect x="244" y="274" width="452" height="252" rx="5" fill="none" stroke="rgba(216,170,56,.34)" stroke-width="6" vector-effect="non-scaling-stroke" />
+              <rect x="258" y="288" width="424" height="224" rx="4" fill="none" stroke="rgba(255,224,138,.13)" stroke-width="2" vector-effect="non-scaling-stroke" />
+
+              <path class="wood-line" d="M260 310 C340 282 410 326 500 304 C586 284 620 306 680 292" />
+              <path class="wood-line" d="M250 356 C330 332 390 374 492 350 C576 330 626 356 690 338" />
+              <path class="wood-line" d="M252 402 C330 380 410 421 506 396 C586 374 626 405 688 386" />
+              <path class="wood-line" d="M252 448 C350 428 416 468 516 442 C590 424 636 448 686 434" />
+              <path class="wood-line" d="M260 493 C336 476 420 510 506 488 C586 468 628 494 678 478" />
+
+              <text x="470" y="438" text-anchor="middle" font-family="Montserrat, Arial, sans-serif" font-size="210" font-weight="950" fill="rgba(255,255,255,.88)" stroke="rgba(0,0,0,.34)" stroke-width="3" paint-order="stroke">?</text>
+
+              <g class="lid">
+                <polygon points="198,204 318,155 840,155 720,204" fill="url(#lidTop)" class="hard-edge" />
+                <polygon points="220,214 720,214 720,254 220,254" fill="#070707" class="hard-edge" />
+                <polygon points="720,204 840,155 840,200 720,254" fill="url(#lidSide)" class="hard-edge" />
+                <polygon points="236,216 695,216 695,236 236,236" fill="rgba(216,170,56,.20)" />
+                <polygon points="232,199 325,163 804,163 707,199" fill="none" stroke="rgba(216,170,56,.31)" stroke-width="5" vector-effect="non-scaling-stroke" stroke-linejoin="round" />
+                <path d="M250 184 C340 160 430 192 528 174 C624 157 704 179 790 164" stroke="rgba(255,255,255,.15)" stroke-width="1.6" vector-effect="non-scaling-stroke" fill="none" />
+                <path d="M238 203 L708 203" stroke="rgba(255,255,255,.12)" stroke-width="3" vector-effect="non-scaling-stroke" />
+              </g>
+            </g>
+          </svg>
+
+          <article class="reveal-card" id="revealCard">
+            <div class="reveal-card__label" id="cardLabel">чёрный ящик</div>
+            <h1 class="reveal-card__title" id="expertName">Раунд не запущен</h1>
+            <p class="reveal-card__role" id="expertRole"></p>
+            <div class="reveal-card__materials-title">Материалы на выбор</div>
+            <ul class="reveal-card__materials" id="materialsList">
+              <li>После запуска здесь появятся материалы эксперта.</li>
+            </ul>
+          </article>
+        </div>
+      </button>
+    </section>
+
+  </main>
+
+  <script>
+    const scene = document.getElementById("scene");
+    const boxButton = document.getElementById("boxButton");
+    const startBtn = document.getElementById("startBtn");
+    const roundStatus = document.getElementById("roundStatus");
+    const cardLabel = document.getElementById("cardLabel");
+    const expertName = document.getElementById("expertName");
+    const expertRole = document.getElementById("expertRole");
+    const materialsList = document.getElementById("materialsList");
+    const revealCard = document.getElementById("revealCard");
+
+    const experts = [
+      {
+        name: "Елена Березина",
+        role: "первый заместитель главного редактора «Российской газеты»",
+        materials: [
+          "Перехватит ли Крым у Сочи инвестиции в курортную недвижимость",
+          "Почему кризис банков может обернуться системным ударом по российской экономике"
+        ]
+      },
+      {
+        name: "Елена Мулланурова",
+        role: "бренд-директор, руководитель дирекции по развитию бренда и мультимедиа-проектам ИД «Аргументы и факты»",
+        materials: [
+          "Юрий Кнорозов. Расшифровка письменности майя",
+          "Черемша, Брдыщ, Петрович. Психолог объяснила, почему у детей популярны мемы про СССР",
+          "Дневник Гали Зимницкой (Дневники детей войны)"
+        ]
+      },
+      {
+        name: "Мария Зелеранская",
+        role: "руководитель службы выпуска дирекции информационного вещания на английском языке RT",
+        materials: [
+          "Материал, который посвящен новым ракетным ударам по Нахарии и району Милит. Угроза безопасности журналистов"
+        ]
+      },
+      {
+        name: "Сергей Косенчук",
+        role: "Генеральный директор МЕДИАЛАБ КРЕАТИВ ГРУПП и экосистемы «Лаборатория медиа»",
+        materials: [
+          "Как работать с коррекцией видео?"
+        ]
+      }
+    ];
+
+    let queue = [];
+    let currentIndex = 0;
+    let roundStarted = false;
+    let roundFinished = false;
+
+    function shuffle(items) {
+      const result = [...items];
+      for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+      }
+      return result;
+    }
+
+    function renderExpert(expert, shownCount) {
+      cardLabel.textContent = `эксперт ${shownCount} из ${experts.length}`;
+      expertName.textContent = expert.name;
+      expertRole.textContent = expert.role;
+      materialsList.innerHTML = expert.materials
+        .map((material) => `<li>${material}</li>`)
+        .join("");
+    }
+
+    function openBox() {
+      scene.classList.add("is-open");
+      boxButton.setAttribute("aria-label", "Закрыть чёрный ящик");
+      boxButton.setAttribute("aria-expanded", "true");
+    }
+
+    function closeBox() {
+      scene.classList.remove("is-open");
+      boxButton.setAttribute("aria-label", "Открыть чёрный ящик");
+      boxButton.setAttribute("aria-expanded", "false");
+    }
+
+    function finishRound() {
+      roundFinished = true;
+      startBtn.textContent = "Пуск";
+      roundStatus.textContent = "";
+    }
+
+    function showNextExpert() {
+      if (!roundStarted || roundFinished) return;
+
+      const expert = queue[currentIndex];
+      renderExpert(expert, currentIndex + 1);
+      currentIndex += 1;
+
+      roundStatus.textContent = "";
+
+      openBox();
+
+      if (currentIndex === experts.length) {
+        finishRound();
+      }
+    }
+
+    function startRound() {
+      queue = shuffle(experts);
+      currentIndex = 0;
+      roundStarted = true;
+      roundFinished = false;
+      startBtn.textContent = "Пуск";
+      roundStatus.textContent = "";
+      closeBox();
+      showNextExpert();
+    }
+
+    function handleBoxClick() {
+      if (scene.classList.contains("is-open")) {
+        closeBox();
+        return;
+      }
+
+      if (!roundStarted || roundFinished) {
+        startRound();
+        return;
+      }
+
+      showNextExpert();
+    }
+
+    boxButton.setAttribute("aria-expanded", "false");
+
+    startBtn.addEventListener("click", (event) => {
+      event.stopPropagation();
+      startRound();
+    });
+
+    revealCard.addEventListener("click", (event) => {
+      event.stopPropagation();
+    });
+
+    boxButton.addEventListener("click", handleBoxClick);
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeBox();
+    });
+  </script>
+</body>
+</html>
